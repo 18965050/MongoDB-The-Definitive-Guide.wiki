@@ -71,4 +71,3 @@ js脚本可以作为mongo命令参数在启动时被运行. 也可以client连�
 
 ### 特殊的collection名称
 collection可以通过db.<collectionName>方式访问. 但有些特殊的collection名称不能这样访问:比如名称是已存在的方法: 比如有个collection名称为version. 则db.version返回的version()方法的源码.这可以通过db.getCollection("version")方式访问, 也可通过db['version']这种方式访问(*这实际上是JS的知识*)
-- 
