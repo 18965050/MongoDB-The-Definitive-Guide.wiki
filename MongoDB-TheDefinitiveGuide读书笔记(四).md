@@ -24,7 +24,7 @@ capped collection可使用自然排序, 即document插入的顺序(也就是从�
 capped collection可使用tailable cursor(类似于unix *tail -f *命令). 不过mongdb shell不支持tailable cursor
 
 ## Time-To-Live Index
-TTL Index在一段设定时间后没发生数据变动,会自动被删除.
+TTL Index允许为每一个文档设置一个超时时间, 文档超过这个时间就会被删除.
 MongoDB会每分钟扫描下TTL Index,判断是否过期, 因此需要注意此过期粒度.
 
 ## Full-Text Index
