@@ -129,3 +129,66 @@ shard chunk信息存储在config.chunks集合中.
 在数据迁移的过程中，仍然可以进行数据读写，并不会因此而影响可用性。那么 mongodb 是怎么做到的呢？在数据迁移过程中，数据读写操作首先在源数据节点中进行。待迁移完毕后，再将这期间的更新操作同步到新节点中去。最后再更新 config 节点，标记数据已经在新的地方，完成迁移。只有在最后同步迁移期间的操作的时候，需要锁定数据更新。这样就讲锁定时间尽可能缩小，大大降低数据迁移对服务的影响
 
 mongodb 的 sharding 和传统 sharding 的最大区别就在于引入了元数据。看似增加了复杂度，并增加了一些额外的存储，但是由此带来的灵活性却是显而易见的。传统的 sharding 本质上是对数据的静态映射，所有那些数据迁移的困难都是由此而来。而引入元数据以后，就变静态映射为动态映射。数据迁移就不再是难事了。从而从根本上解决了问题。另一方面，用元数据实现 chunk 则降低了实现难度，后端节点仍然可以使用原有的技术。同时，因为不需要对后端数据进行变动，也使部署迁移变得更容易，只需要另外加上 mongos 节点和 config 节点即可。
+
+### shard key选择
+通过情况下, 有三种key作为shard key:
+- assending key: 
+	这种情况下, key在shard server中的分布类似于下图情况:
+	![assending key](attachment/img/8/sharding-assending-key.png)
+	所有新插入的数据都放到了最后的chunk上,对于shard balancer需要不停的调整, 这种方案并不好.
+- random key:
+	这种情况下, key在shard server中的分布类似于下图情况:
+	![random key](attachment/img/8/sharding-random-key.png)
+	数据会在每个chunk中随机均匀的分布. 这是种比较好的方案. 唯一不好的地方在于对数据的随机访问不是很有效(mongs需要访问所有的chunk)
+- location-based key:
+	location-based并不指要按照地理位置来划分, 指的是优先范围内的划分. 比如年龄, 等级等等.key在shard server中的分布类似于下图情况:
+	![location-based key](attachment/img/8/sharding-location-based-key.png)
+	我们可以给shard打标签,并指明标签对应的key范围
+	```
+	sh.addShardTag("shard0000", "USPS")
+	sh.addShardTag("shard0001", "Apple")
+	sh.addShardTag("shard0002", "Apple")
+
+	sh.addTagRange("test.ips", {"ip" : "056.000.000.000"},{"ip" : "057.000.000.000"}, "USPS")
+
+	sh.addTagRange("test.ips", {"ip" : "017.000.000.000"},{"ip" : "018.000.000.000"}, "Apple")
+	```
+
+### shard key 策略
+- hashed shard key: 这种shard key对数据检索很快.但对于范围数据检索不利.
+	用法:
+	```
+	db.users.ensureIndex({"username" : "hashed"})
+	sh.shardCollection("app.users", {"username" : "hashed"})
+	```
+	如果在不存在的collection上创建这种key, shard分区会立即创建很多chunks,数据(document)将会被均匀的插入到不同的chunk. 
+	但: unique属性, array元素不能用来创建这种shard key. 另外, 需要注意的是浮点数在hash前会进行取整操作, 也就是说, 1和1.9的hash值一样, 会被分配到同一个chunk中. 
+- GridFS hashed shard key: GridFS本身会将大文件在collections中分成小文件(注意, GridFS chunk和Sharding chunk不是同一个概念). 这种情况下, 使用files_id作为 hash sharding key会比较好
+- firehorse 策略: 有时候, 我们的分区服务器配置也不一样. 比如10个分区中, 有一个是SSD分区, 另外9个是普通Spinning分区. 这种情况下, 我们希望新增数据都放入到SSD分区的chunk中, 再有shard中balancer后续慢慢讲SSD中的chunk移出到其他磁盘分区中. 我们可以这么做:
+```
+sh.addShardTag("shard-name", "ssd") #给SSD分区打标签
+sh.addTagRange("dbName.collName", {"_id" : ObjectId()},{"_id" : MaxKey}, "ssd") #通过_id作为assending key,这样新增数据都会放入ssd分区中.
+```
+- Multi-Hotspot: 这种情况下, shard key采用compound index. 其中第一个index为固定有限值范围的随机value,第二个index为assending value
+
+### shard key规则
+shard key使用index, 但有些限制:
+- array 字段不能作为shard key, geospatial index不能作为shard key
+- shard key一旦设置, 不能修改. 除非删除所有document, 修改key,再重新插入document
+
+shard key的变化范围(*Cardinality*)不能太低, 比如日志等级logLevel(只有DEBUG,INFO, WARNING,ERROR等有限的几个等级),否则数据都集中在几个chunk中不能分割. 如果要使用这种字段作为shard key, 应该创建compound key. 比如第一个index为logLevel, 第二个index为timestamp
+
+手段sharding: 我们可以连接到mongos上,通过如下命令:
+```
+db.settings.update({"_id" : "balancer"}, {"enabled" : false}, true)
+```
+关闭自动balancer,进行手动shard调整: 通过命令:
+```
+db.chunks.find()
+```
+找到chunk所在位置, 并通过诸如:
+```
+sh.moveChunk("test.manual.stuff" /*collection名称*/,{user_id: NumberLong("-1844674407370955160")} /*chunk调整的lowbound值*/, "test-rs1" /*目标分区*/)
+```
+进行手动调整
+
