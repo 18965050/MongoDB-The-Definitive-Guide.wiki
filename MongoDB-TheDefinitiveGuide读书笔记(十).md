@@ -47,7 +47,7 @@ db.setProfilingLevel(0)		#关闭profiling功能
 使用Mongo Monitoring Service(MMS)工具来实现监控(这部分内容未研究)
 
 ## 数据备份
-文件拷贝
+文件拷贝  
 使用mongodump
 
 
