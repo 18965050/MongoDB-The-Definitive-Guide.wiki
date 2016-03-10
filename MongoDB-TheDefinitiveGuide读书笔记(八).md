@@ -192,3 +192,25 @@ sh.moveChunk("test.manual.stuff" /*collection名称*/,{user_id: NumberLong("-184
 ```
 进行手动调整
 
+### shard管理
+- 查看分区状态: sh.status([true]), 这条命令实际上是从config server的config数据库中获取数据
+- config server上config db构成:
+	- config.shards: 分区信息
+	- config.databases: 显示分区集群上的数据库信息
+	- config.collections: 显示分区集合信息, 未分区的集合不显示
+	- config.chunks: 显示集合分区为逻辑块(*chunk*)的信息
+	- config.changelog: 显示分区集群中进行分割,合并定操作的信息
+	- config.tags: 显示分区tag信息
+	- config.settings: 显示当前的balancer设置和chunk大小
+- 查看网络连接
+	- 获取连接状态: 在mongos实例上运行 `db.adminCommand({"connPoolStats" : 1})`
+	- 限制网络连接
+- server管理
+	- 添加server
+	- 变换集群中的shard
+	- 删除shard: `db.adminCommand({"removeShard" : "test-rs3"})`
+	- 修改config server
+- balancer管理
+	- 关闭balancer: sh.setBalancerState(false)
+	- 修改chunk大小: chunk大小在config server的config.settings数据库上, `db.settings.save({"_id" : "chunksize", "value" : 32})`
+	- 移动chunk: 比如: `sh.moveChunk("test.users", {"user_id" : NumberLong("1844674407370955160")},"spock")`, 会将test.users collection user_id上大于等于1844674407370955160的数据移到spock shard上
