@@ -31,12 +31,12 @@ database命名规范:
 - 最多64个字节
 
 mongodb中有一些保留数据库,包括:
-- admin: 于认证相关 
+- admin: 与认证相关 
 - local: 此数据库中数据不会进行复制, 只会存在本地
 - config: 当mongodb进行分片(*shard*)启动时,存放分片信息
 
 ## Server启动
-mongodb server启动命令是$MONGODB_HOME/bin/mongo,需先创建/data/db目录供数据写入(当然,也可通过命令参数 --dbpath 来进行修改). 默认的端口是27017,另外,还会启动一个HTTP server用于管理, 默认的端口为mongo server端口加1000(即28017)
+mongodb server启动命令是$MONGODB_HOME/bin/mongod,需先创建/data/db目录供数据写入(当然,也可通过命令参数 --dbpath 来进行修改). 默认的端口是27017,另外,还会启动一个HTTP server用于管理, 默认的端口为mongo server端口加1000(即28017)
 
 ## 数据类型
 - null: 可被表示为空值或不存在的字段

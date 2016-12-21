@@ -37,8 +37,8 @@ MongoDB Sharding由三种角色的节点组成:
 
 	sh-config-3.conf:
 	
-	dbpath=/data/db/sh/config2   #数据存放目录
-	logpath=/data/db/sh/logs/config2.log  #日志文件目录
+	dbpath=/data/db/sh/config3   #数据存放目录
+	logpath=/data/db/sh/logs/config3.log  #日志文件目录
 	port=5012  #端口号
 	```
 3. 启动config server. 比如:
@@ -82,11 +82,16 @@ MongoDB Sharding由三种角色的节点组成:
 	sh-router.conf
 	
 	#router不需要dbpath
-	#dbpath=/data/db/sh/config3
+	#dbpath=/data/db/sh/route
 	logpath=/data/db/sh/logs/router.log  #日志文件目录
 	port=6010  #端口号
 	```
 7. 启动router server. 比如:
+
+	```
+	mongos --configdb config-1:5011,config-2:5012,config-3:5013 -f ../sh/sh-router.conf
+	```
+7. 启动client, 进行sharding配置
 
 	```
 	mongo --port 6010
@@ -126,7 +131,7 @@ shard chunk信息存储在config.chunks集合中.
 
 最后，各个 shard 节点上的 chunk 数量就会趋于平衡。当然，balance 不一定会使数据完全平均，因为移动数据本身有一定成本，同时为了避免极端情况下早晨数据来回迁移，只有在两个 shard 的 chunk 数量之差达到一定阈值时才会进行。默认阈值是 8 个。也就是说，默认情况下，只有当两个节点的数据量差异达到 64M * 8 == 256M 的时候才会进行。这样就不用对刚建好的 sharding ，插入了不少数据，为什么还是都在一个节点里感到奇怪了。那只是因为数据还不够多到需要迁移而已。
 
-在数据迁移的过程中，仍然可以进行数据读写，并不会因此而影响可用性。那么 mongodb 是怎么做到的呢？在数据迁移过程中，数据读写操作首先在源数据节点中进行。待迁移完毕后，再将这期间的更新操作同步到新节点中去。最后再更新 config 节点，标记数据已经在新的地方，完成迁移。只有在最后同步迁移期间的操作的时候，需要锁定数据更新。这样就讲锁定时间尽可能缩小，大大降低数据迁移对服务的影响
+在数据迁移的过程中，仍然可以进行数据读写，并不会因此而影响可用性。那么 mongodb 是怎么做到的呢？在数据迁移过程中，数据读写操作首先在源数据节点中进行。待迁移完毕后，再将这期间的更新操作同步到新节点中去。最后再更新 config 节点，标记数据已经在新的地方，完成迁移。只有在最后同步迁移期间的操作的时候，需要锁定数据更新。这样就将锁定时间尽可能缩小，大大降低数据迁移对服务的影响
 
 mongodb 的 sharding 和传统 sharding 的最大区别就在于引入了元数据。看似增加了复杂度，并增加了一些额外的存储，但是由此带来的灵活性却是显而易见的。传统的 sharding 本质上是对数据的静态映射，所有那些数据迁移的困难都是由此而来。而引入元数据以后，就变静态映射为动态映射。数据迁移就不再是难事了。从而从根本上解决了问题。另一方面，用元数据实现 chunk 则降低了实现难度，后端节点仍然可以使用原有的技术。同时，因为不需要对后端数据进行变动，也使部署迁移变得更容易，只需要另外加上 mongos 节点和 config 节点即可。
 
@@ -178,7 +183,7 @@ shard key使用index, 但有些限制:
 
 shard key的变化范围(*Cardinality*)不能太低, 比如日志等级logLevel(只有DEBUG,INFO, WARNING,ERROR等有限的几个等级),否则数据都集中在几个chunk中不能分割. 如果要使用这种字段作为shard key, 应该创建compound key. 比如第一个index为logLevel, 第二个index为timestamp
 
-手段sharding: 我们可以连接到mongos上,通过如下命令:
+手动sharding: 我们可以连接到mongos上,通过如下命令:
 ```
 db.settings.update({"_id" : "balancer"}, {"enabled" : false}, true)
 ```
@@ -214,3 +219,6 @@ sh.moveChunk("test.manual.stuff" /*collection名称*/,{user_id: NumberLong("-184
 	- 关闭balancer: sh.setBalancerState(false)
 	- 修改chunk大小: chunk大小在config server的config.settings数据库上, `db.settings.save({"_id" : "chunksize", "value" : 32})`
 	- 移动chunk: 比如: `sh.moveChunk("test.users", {"user_id" : NumberLong("1844674407370955160")},"spock")`, 会将test.users collection user_id上大于等于1844674407370955160的数据移到spock shard上
+
+### 参考文档
+[mongodb-sharding-机制分析](http://xiezhenye.com/2012/12/mongodb-sharding-%E6%9C%BA%E5%88%B6%E5%88%86%E6%9E%90.html  "mongodb-sharding-机制分析")

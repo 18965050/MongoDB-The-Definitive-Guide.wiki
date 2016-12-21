@@ -10,7 +10,7 @@ mongodb由于不能使用join进行多collection查询, 因此在schema设计时
 ## 数据操作优化
 建立索引一般来说对数据检索速度回比较快, 但对数据写入比较耗时(因为需要生成索引). 因此需要在这方面做平衡.
 
-padding factor也是个需要考虑的因素. mongodb中, padding factor可以通过 `db.<collectionName>.stat()`命令查看. 如果padding factor大于1.2, 就需要考虑手动padding. 方法为在collection最后添加一个garbage字段.
+padding factor也是个需要考虑的因素.padding factor的产生可能是由于开始是我们队document没有预先做规划, 而后期不断往document中添加新的字段(document是没有schema的, 可以动态变更). 而mongodb发现document不断扩展的情况下, 下次再生成新的document时会预留这部分空白内容,使得padding factor不断变大.  mongodb中, padding factor可以通过 `db.<collectionName>.stat()`命令查看. 如果padding factor大于1.2, 就需要考虑手动padding. 方法为在collection最后添加一个garbage字段.
 
 有些数据只会在短时间内有效, 超过这个时间就没有意义了. 这时候我们可以考虑通过capped collection和TTL Index来实现旧数据的清除. 
 

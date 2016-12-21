@@ -7,11 +7,15 @@ capped collection有一些使用限制:
 
 capped collection由于document都是顺序插入的, 因此写入的速度很快
 
+capped collection一般用于做日志rollover
+
 ```
-db.createCollection("my_collection", {"capped" : true, "size" : 100000});
+db.createCollection("my_collection", {"capped" : true, "size" : 100000});		#固定100000长度的字节
+
+db.createCollection("my_collection2",{"capped" : true, "size" : 100000, "max" : 100});	#固定100000长度的字节或最多100个document
 ```
 
-capped collection创建成功后不能被修改, 除非drop并re-create
+capped collection创建成功后不能被修改(这里指的是结构), 除非drop并re-create
 
 可以通过如下命令:
 ```
@@ -30,8 +34,10 @@ MongoDB会每分钟扫描下TTL Index,判断是否过期, 因此需要注意此�
 ## Full-Text Index
 对于文本字段, mongodb支持创建full-text index.这种index会将文本拆词,解析并创建索引. 因此它的使用成本是非常高的, 创建时速度也很慢. 
 使用步骤:
+
 1. mongo启动client时带参数--setParameter textSearch
 Enabled=true 或通过 db.adminCommand({"setParameter" : 1, "textSearchEnabled" : true}) 开启使用text index开关
+
 2. 创建索引时索引字段设置"text"值. 比如:
 	```
 	db.hn.ensureIndex({"title" : "text"})
