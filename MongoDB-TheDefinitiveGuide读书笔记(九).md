@@ -77,10 +77,15 @@ db.foo.ensureIndex({"someField" : 1}, {"background" : true})
 
 ### Replica-Set/Shard-Set索引创建
 replicaSet集群中,默认情况下, 我们只需要在primary节点上创建索引. 当往secondary节点数据同步时, 索引会自动在secondary节点创建. 但如果索引创建时间很长(比如collection中document数据很多),这种方式会导致secondary节点很长时间不能进行数据读写. 这种情况下, 我们可以这么做:
+
 1. 停掉secondary节点
+
 2. 以standalone方式启动secondary节点
+
 3. 创建索引
+
 4. 加入到replica set中
+
 5. 对其他secondary节点重复上述1~4的操作
 
 shardSet集群同意适用此种方式
@@ -94,7 +99,7 @@ db.runCommand({"dropIndexes" : "foo", "index" : "*"})	#删除整个collection中
 来删除索引
 
 ## 数据压缩
-数据压缩是个是否耗资源的操作, 需要谨慎使用.压缩时, 节点状态会变成RECOVERING状态,不能进行读操作.基本使用如下:
+数据压缩是个耗资源的操作, 需要谨慎使用.压缩时, 节点状态会变成RECOVERING状态,不能进行读操作.基本使用如下:
 ```
 db.runCommand({"compact" : "collName"})
 ```
