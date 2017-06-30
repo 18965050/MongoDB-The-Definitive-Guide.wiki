@@ -17,7 +17,7 @@ hint: 类似于oracle中的hint, 指引mongodb使用相应的索引
 
 默认情况下, 一个查询只会使用一个索引(单个索引或复合索引),但如果查询语句中有$or, 则可能使用多个索引, 并将结果去重合并. 这种方式效率其实并不高
 
-对embed document建索引: 这种方式和建立普通索引没有什么区别. 但要注意对embed document建索引和对embed document中的field建立索引是完全不同的.
+对embed document(内嵌document)建索引: 这种方式和建立普通索引没有什么区别. 但要注意对embed document建索引和对embed document中的field建立索引是完全不同的.
 
 给数组建索引实际上是给数组中的每个元素建立索引,因此成本很高. 一个collection中只允许有一个数组索引.这个索引又被称为multikey index,可通过explain()输出isMultikey来判断. multikey index不能再变成non-multikey index
 

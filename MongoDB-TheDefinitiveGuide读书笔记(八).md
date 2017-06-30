@@ -117,7 +117,7 @@ MongoDB Sharding由三种角色的节点组成:
 
 ### shard key
 mongodb 的 sharding 把数据分成了数据块（chunk）来进行管理。在 mongodb sharding 中，chunk 是数据迁移的基本单位。每个节点中的数据都被划分成若干个 chunk 。一个 chunk 本质上是 shard key 的一个**连续区间**。chunk 实际上是一个逻辑划分而非物理划分。sharding 的后端就是普通的 mongod 或者 replica set，并不会因为是 sharding 就对数据做特殊处理。一个 chunk 并不是实际存储的一个页或者一个文件之类，而是仅仅在 config 节点中的元数据中体现。mongodb 的sharding 策略实际上就是一个 range 模式。
-shard key应该是一个索引. mongdb会自动根据shard key分布情况进行shard范围调整. 比如年龄起初可被shard为0~17岁和17~80岁. 如果某一范围内数据量很大(比如0~17岁的document数据很多), mongodb shard会对数据多的范围(上述的0~17岁)进行再次分区. 不同sharding范围不能重叠. 比如不能分区为0~18和17~80两个范围. 
+shard key应该是一个索引. mongdb会自动根据shard key分布情况进行shard范围调整. 比如年龄起初可被shard为0-17岁和17-80岁. 如果某一范围内数据量很大(比如0-17岁的document数据很多), mongodb shard会对数据多的范围(上述的0-17岁)进行再次分区. 不同sharding范围不能重叠. 比如不能分区为0-18和17-80两个范围. 
 对数组上建立的索引不能作为shard key, 这是由于数组中每个元素可能对应到不同的shard 空间(*chunk*)上. 
 
 ### shard range
