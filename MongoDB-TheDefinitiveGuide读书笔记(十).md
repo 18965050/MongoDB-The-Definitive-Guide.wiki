@@ -8,7 +8,7 @@ mongod 启动参数如下:
 - --directoryperdb: 将每个数据数放在自己的目录下
 - --config/-f: 使用config配置文件.配置文件采用属性文件的配置格式.
 
-###停止mongodb
+### 停止mongodb
 运行如下命令:
 ```
 use admin	#切换到admin数据库
